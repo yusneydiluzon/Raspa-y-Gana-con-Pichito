@@ -437,4 +437,164 @@
     }
 
     // 5. Verificar si ya jugó en las últimas 24h
-    function
+    function verificarEstadoDiario() {
+      const saved = JSON.parse(localStorage.getItem("sp1807_lock") || "null");
+      if (saved && saved.expira > Date.now()) {
+        currentPlayer = saved.jugador;
+        currentPrize = saved.premio;
+        isRevealed = true;
+
+        document.getElementById("registerBox").classList.add("hidden");
+        document.getElementById("activePlayerBanner").classList.remove("hidden");
+        document.getElementById("displayPlayerName").textContent = currentPlayer;
+        document.getElementById("statusSubtitle").textContent = "Ya usaste tu oportunidad de hoy";
+        document.getElementById("lockOverlay").classList.add("hidden");
+
+        canvas.style.opacity = "0";
+        canvas.style.pointerEvents = "none";
+
+        document.getElementById("prizeTitle").textContent = currentPrize.titulo;
+        document.getElementById("prizeDesc").textContent = currentPrize.desc;
+        if (currentPrize.codigo) {
+          const codeEl = document.getElementById("prizeCode");
+          codeEl.textContent = "CÓDIGO: " + currentPrize.codigo;
+          codeEl.classList.remove("hidden");
+        }
+        mostrarBotonPostRaspado(currentPrize, currentPlayer);
+        iniciarContador(saved.expira);
+      }
+    }
+
+    function iniciarContador(expiraTimestamp) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      const timerEl = document.getElementById("countdownTimer");
+
+      function actualizar() {
+        const diff = expiraTimestamp - Date.now();
+        if (diff <= 0) {
+          clearInterval(countdownInterval);
+          localStorage.removeItem("sp1807_lock");
+          timerEl.textContent = "¡DISPONIBLE AHORA!";
+          location.reload();
+          return;
+        }
+        const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
+        const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+        const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+        timerEl.textContent = `${h}:${m}:${s}`;
+      }
+      actualizar();
+      countdownInterval = setInterval(actualizar, 1000);
+    }
+
+    // 6. Canjear Código VIP
+    function canjearCodigoVIP() {
+      const code = document.getElementById("vipCodeInput").value.trim().toUpperCase();
+      const msgEl = document.getElementById("vipMessage");
+      msgEl.classList.remove("hidden");
+
+      if (!currentPlayer) {
+        msgEl.textContent = "Primero ingresa tu nombre arriba.";
+        msgEl.className = "text-xs text-center mt-1.5 text-amber-400";
+        return;
+      }
+
+      if (CONFIG.CODIGOS_VIP.includes(code)) {
+        localStorage.removeItem("sp1807_lock");
+        if (countdownInterval) clearInterval(countdownInterval);
+        document.getElementById("countdownTimer").textContent = "INTENTO VIP ACTIVO";
+        document.getElementById("vipCodeInput").value = "";
+        msgEl.textContent = "✅ ¡Código VIP aceptado! Ya puedes raspar de nuevo.";
+        msgEl.className = "text-xs text-center mt-1.5 text-emerald-400 font-bold";
+        prepararTarjeta();
+      } else {
+        msgEl.textContent = "❌ Código inválido o vencido.";
+        msgEl.className = "text-xs text-center mt-1.5 text-red-400";
+      }
+    }
+
+    // 7. Panel Agencia (PIN)
+    function abrirModalPin() {
+      document.getElementById("pinModal").classList.remove("hidden");
+      document.getElementById("pinModal").classList.add("flex");
+      document.getElementById("agencyPinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+    }
+
+    function cerrarModalPin() {
+      document.getElementById("pinModal").classList.add("hidden");
+      document.getElementById("pinModal").classList.remove("flex");
+    }
+
+    function verificarPin() {
+      const pin = document.getElementById("agencyPinInput").value.trim();
+      if (pin === CONFIG.PIN_AGENCIA) {
+        cerrarModalPin();
+        document.getElementById("clientView").classList.add("hidden");
+        document.getElementById("agencyView").classList.remove("hidden");
+        document.getElementById("agencyView").classList.add("flex");
+        cargarEstadisticasAgencia();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+
+    function cerrarPanelAgencia() {
+      document.getElementById("agencyView").classList.add("hidden");
+      document.getElementById("agencyView").classList.remove("flex");
+      document.getElementById("clientView").classList.remove("hidden");
+    }
+
+    function cargarEstadisticasAgencia() {
+      const historial = JSON.parse(localStorage.getItem("sp1807_logs") || "[]");
+      document.getElementById("statTotal").textContent = historial.length;
+      document.getElementById("statBigWins").textContent = historial.filter(r => r.tipo === "MAYOR").length;
+      document.getElementById("statFreePlays").textContent = historial.filter(r => r.tipo === "GRATIS").length;
+
+      const listEl = document.getElementById("playersList");
+      if (historial.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aún no hay participaciones registradas en este dispositivo.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = historial.map(item => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex justify-between items-center text-xs">
+          <div>
+            <p class="font-bold text-white">${item.nombre}</p>
+            <p class="text-[11px] text-slate-400">${item.fecha} • ${item.hora}</p>
+          </div>
+          <div class="text-right">
+            <span class="font-bold ${item.tipo === 'MAYOR' ? 'text-amber-400' : item.tipo === 'GRATIS' ? 'text-emerald-400' : 'text-slate-400'}">
+              ${item.premio}
+            </span>
+            <p class="text-[10px] font-mono text-slate-500">${item.codigo}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function descargarCSV() {
+      const historial = JSON.parse(localStorage.getItem("sp1807_logs") || "[]");
+      if (!historial.length) return alert("No hay datos para exportar.");
+      let csv = "Nombre,Fecha,Hora,Premio,Codigo\n";
+      historial.forEach(r => {
+        csv += `"${r.nombre}","${r.fecha}","${r.hora}","${r.premio}","${r.codigo}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Raspadito_SportPitch1807.csv";
+      a.click();
+    }
+
+    function limpiarRegistros() {
+      if (confirm("¿Seguro que deseas borrar el historial de este dispositivo?")) {
+        localStorage.removeItem("sp1807_logs");
+        localStorage.removeItem("sp1807_lock");
+        cargarEstadisticasAgencia();
+      }
+    }
+  </script>
+</body>
+</html>
