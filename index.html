@@ -1,333 +1,440 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>El Raspadito de Pichicho | Sport Pitch 1807</title>
-    <!-- Tailwind CSS para diseño responsivo y limpio -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter y Outfit para títulos deportivos -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
-    <!-- Canvas Confetti para celebración de ganadores -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
-    <style>
-        :root {
-            --emerald-deep: #046307;
-            --emerald-bright: #0A8754;
-            --orange-vibrant: #FF6B00;
-            --orange-light: #FF8C00;
-            --bg-dark: #0F172A;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg-dark);
-            background-image: 
-                radial-gradient(circle at 15% 15%, rgba(10, 135, 84, 0.2) 0%, transparent 45%),
-                radial-gradient(circle at 85% 85%, rgba(255, 107, 0, 0.16) 0%, transparent 45%);
-            color: #F8FAFC;
-            overscroll-behavior-y: contain;
-        }
-
-        h1, h2, h3, .font-display {
-            font-family: 'Outfit', sans-serif;
-        }
-
-        /* Contenedor de la tarjeta raspable */
-        .scratch-container {
-            position: relative;
-            width: 100%;
-            height: 230px;
-            border-radius: 1.25rem;
-            overflow: hidden;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 140, 0, 0.45);
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: none;
-        }
-
-        #scratch-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 20;
-            cursor: pointer;
-            transition: opacity 0.6s ease-out;
-        }
-
-        .scratch-revealed {
-            opacity: 0 !important;
-            pointer-events: none;
-        }
-
-        .prize-backdrop {
-            background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
-            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-            background-size: 16px 16px;
-        }
-
-        .btn-whatsapp {
-            background: linear-gradient(135deg, #16A34A 0%, #0A8754 100%);
-            box-shadow: 0 10px 20px -5px rgba(10, 135, 84, 0.5);
-        }
-        .btn-whatsapp:active {
-            transform: scale(0.98);
-        }
-
-        .btn-orange {
-            background: linear-gradient(135deg, #FF6B00 0%, #FF8C00 100%);
-            box-shadow: 0 10px 20px -5px rgba(255, 107, 0, 0.45);
-        }
-        .btn-orange:active {
-            transform: scale(0.98);
-        }
-
-        /* Scrollbar limpio para tabla del Panel Agencia */
-        .custom-scrollbar::-webkit-scrollbar {
-            height: 6px;
-            width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: #0F172A;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 9999px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>El Raspadito de Pichicho - Sport Pitch 1807</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;900&display=swap');
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: radial-gradient(circle at top, #064e3b 0%, #022c22 45%, #090d16 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overscroll-behavior-y: contain;
+    }
+    .gold-border {
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+    }
+    .scratch-container {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      border-radius: 16px;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #scratchCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
+      cursor: pointer;
+      transition: opacity 0.5s ease;
+    }
+    .locked-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between px-4 py-5">
+<body class="flex flex-col items-center px-4 py-5">
 
-    <!-- ========================================================================
-         MODALIDAD 1: VISTA DEL CLIENTE (POR DEFECTO)
-         ======================================================================== -->
-    <main id="client-view" class="w-full max-w-md mx-auto flex flex-col gap-4">
-
-        <!-- ENCABEZADO CON LOGO OFICIAL DE SPORT PITCH 1807 -->
-        <header id="brand-header" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 shadow-2xl flex flex-col items-center text-center relative overflow-hidden">
-            <!-- Barra superior decorativa verde y naranja -->
-            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#046307] via-[#0A8754] to-[#FF6B00]"></div>
-
-            <!-- Contenedor blanco elegante para lucir impecable el logo oficial -->
-            <div class="w-full max-w-[260px] bg-white rounded-2xl p-2.5 shadow-lg border-2 border-[#FF8C00]/60 flex items-center justify-center mb-3 mt-1">
-                <img src="1003159603.jpg"
-                     alt="Logo Oficial Sport Pitch 1807 - Agencia de Loterías"
-                     class="w-full h-auto max-h-28 object-contain rounded-xl"
-                     onerror="this.style.display='none'; document.getElementById('logo-fallback').classList.remove('hidden');">
-                <!-- Respaldo visual en caso de no cargar la imagen externa -->
-                <div id="logo-fallback" class="hidden py-3 px-2 text-center">
-                    <span class="font-display text-2xl font-black text-[#046307]">SPORT PITCH <span class="text-[#FF6B00]">1807</span></span>
-                    <p class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Agencia de Loterías</p>
-                </div>
-            </div>
-
-            <!-- Subtítulo y enlace a Instagram -->
-            <div class="flex items-center justify-center gap-2 flex-wrap">
-                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0A8754]/20 text-emerald-400 border border-emerald-500/30">
-                    Loterías • Animalitos • Parley
-                </span>
-                <a href="https://instagram.com/sportpitchoficial" target="_blank" rel="noopener noreferrer"
-                   class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 text-[#FF8C00] border border-slate-700 transition">
-                    📸 @sportpitchoficial
-                </a>
-            </div>
-        </header>
-
-        <!-- BOTÓN DIRECTO DE WHATSAPP PARA SELLAR EN TAQUILLA (SIEMPRE ACCESIBLE) -->
-        <a href="https://wa.me/584241698792?text=%C2%A1Hola%20Sport%20Pitch%201807!%20Quiero%20sellar%20mi%20jugada%20en%20taquilla%20ahora%20mismo."
-           target="_blank" rel="noopener noreferrer"
-           class="w-full py-3 px-4 rounded-2xl btn-whatsapp text-white font-display font-extrabold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2.5 transition border border-emerald-400/40">
-            <svg class="w-5 h-5 shrink-0 fill-current" viewBox="0 0 24 24">
-                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
-            </svg>
-            <span>SELLAR JUGADA EN TAQUILLA (WHATSAPP)</span>
-        </a>
-
-        <!-- BANNER TÍTULO DEL JUEGO -->
-        <section class="text-center px-2">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#046307] to-[#0A8754] border border-emerald-400/30 shadow-md mb-1">
-                <span class="w-2 h-2 rounded-full bg-[#FF8C00] animate-ping"></span>
-                <span class="text-[11px] font-bold tracking-wide text-white uppercase">1 Oportunidad Gratis Cada 24 Horas</span>
-            </div>
-            <h1 class="font-display text-2xl sm:text-3xl font-black text-white tracking-tight">
-                El Raspadito de <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#FF6B00] to-amber-300">Pichicho</span>
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
-                ¡Regístrate, raspa y gana hasta <strong class="text-amber-400 font-bold" id="header-prize-amount">5.000 Bs</strong>!
-            </p>
-        </section>
-
-        <!-- PASO 1: FORMULARIO DE REGISTRO PREVIO (NOMBRE Y APELLIDO OBLIGATORIO) -->
-        <section id="registration-card" class="bg-slate-900/95 border border-emerald-500/40 rounded-3xl p-4 shadow-2xl">
-            <div class="flex items-center gap-2 mb-2">
-                <span class="w-6 h-6 rounded-full bg-[#FF6B00] text-white font-display font-black text-xs flex items-center justify-center shrink-0">1</span>
-                <h2 class="font-display text-base font-extrabold text-white">Identifícate para Desbloquear tu Raspado</h2>
-            </div>
-            <p class="text-xs text-slate-400 mb-3">
-                Ingresa tu <strong class="text-slate-200">Nombre y Apellido</strong> reales para validar tu participación y poder cobrar tu premio en taquilla.
-            </p>
-            <form id="player-form" onsubmit="registrarJugador(event)" class="flex flex-col gap-2.5">
-                <input type="text" id="player-fullname" required minlength="4" maxlength="50"
-                       placeholder="Ej: Carlos Pérez"
-                       class="w-full bg-slate-950 border border-slate-700 focus:border-[#FF8C00] focus:outline-none rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 font-medium">
-                <button type="submit"
-                        class="w-full py-3 px-4 rounded-xl btn-orange text-white font-display font-extrabold text-sm tracking-wide transition shadow-lg">
-                    🔓 DESBLOQUEAR MI RASPADITO GRATIS
-                </button>
-            </form>
-        </section>
-
-        <!-- PASO 2: TARJETA PRINCIPAL DE RASPADITO -->
-        <section id="scratch-section" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-4 shadow-2xl relative">
-            
-            <!-- Jugador activo + Estado -->
-            <div class="flex items-center justify-between mb-3 px-1 gap-2">
-                <div class="flex flex-col">
-                    <span id="active-player-label" class="text-xs font-bold text-white truncate max-w-[190px]">
-                        Participante: Sin registrar
-                    </span>
-                    <span id="status-badge" class="text-[11px] font-semibold text-amber-400 flex items-center gap-1.5 mt-0.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        Completa el Paso 1 arriba
-                    </span>
-                </div>
-                <span id="progress-text" class="text-xs font-medium text-slate-400 shrink-0">
-                    Bloqueado
-                </span>
-            </div>
-
-            <!-- ÁREA INTERACTIVA RASPABLE -->
-            <div class="scratch-container" id="scratch-box">
-                <!-- Capa inferior: Resultado oculto -->
-                <div id="prize-layer" class="w-full h-full prize-backdrop flex flex-col items-center justify-center p-4 text-center select-none">
-                    <!-- Se rellena dinámicamente por JS -->
-                </div>
-
-                <!-- Capa superior: Canvas raspable metálico -->
-                <canvas id="scratch-canvas"></canvas>
-
-                <!-- Candado visual mientras no ingrese Nombre y Apellido -->
-                <div id="lock-overlay" class="absolute inset-0 z-30 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
-                    <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl mb-2 shadow-lg">
-                        🔒
-                    </div>
-                    <p class="font-display text-sm font-bold text-white">Tarjeta Bloqueada</p>
-                    <p class="text-xs text-slate-300 mt-1 max-w-[230px]">
-                        Escribe tu <span class="text-[#FF8C00] font-semibold">Nombre y Apellido</span> arriba para activar el raspado de hoy.
-                    </p>
-                </div>
-            </div>
-
-            <!-- CONTENEDOR DE ACCIÓN POST-RASPADO -->
-            <div id="result-actions" class="hidden mt-4 pt-4 border-t border-slate-800 flex flex-col gap-3">
-                <!-- Tarjeta de comprobante si gana -->
-                <div id="validation-ticket" class="hidden bg-slate-950/90 border border-amber-500/40 rounded-xl p-3 text-center">
-                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Código Único de Validación</p>
-                    <div class="flex items-center justify-center gap-2 my-1">
-                        <span id="validation-code" class="font-display text-xl font-black tracking-widest text-amber-400">SP-0000-WIN</span>
-                        <button onclick="copiarCodigo()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg border border-slate-700 transition" title="Copiar código">
-                            Copiar
-                        </button>
-                    </div>
-                    <p id="validation-player" class="text-xs font-bold text-emerald-400"></p>
-                    <p id="validation-timestamp" class="text-[11px] text-slate-400 mt-0.5"></p>
-                </div>
-
-                <!-- Botón principal dinámico (Reclamar premio o Pedir datos) -->
-                <a id="whatsapp-cta-btn" href="#" target="_blank" rel="noopener noreferrer"
-                   class="w-full py-3.5 px-4 rounded-xl font-display font-bold text-white text-center text-sm sm:text-base flex items-center justify-center gap-2 transition shadow-lg">
-                </a>
-
-                <!-- Contador regresivo estricto de 24 horas -->
-                <div id="cooldown-box" class="bg-slate-800/80 rounded-xl p-3 text-center border border-slate-700">
-                    <p class="text-xs text-slate-300 font-medium">
-                        ⏳ Próximo intento gratis en: <span id="countdown-timer" class="font-display text-sm font-black text-[#FF8C00] tracking-wider">23:59:59</span>
-                    </p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">
-                        Solo tienes 1 oportunidad gratis cada 24 horas.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECCIÓN CÓDIGO VIP PARA CLIENTES DE TAQUILLA -->
-        <section class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 shadow-lg">
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="text-base">🎟️</span>
-                <h3 class="text-xs sm:text-sm font-bold text-white">¿Jugaste hoy en taquilla?</h3>
-            </div>
-            <p class="text-xs text-slate-400 mb-3">
-                Ingresa el código VIP que te dimos por WhatsApp tras sellar tu jugada para desbloquear un <strong class="text-emerald-400">raspado extra inmediato</strong>.
-            </p>
-            <div class="flex gap-2">
-                <input type="text" id="vip-code-input" placeholder="Ej: PICHICHO1807" maxlength="20"
-                       class="flex-1 bg-slate-950 border border-slate-700 focus:border-[#FF8C00] focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white uppercase placeholder-slate-500 font-semibold tracking-wider">
-                <button onclick="canjearCodigoVIP()"
-                        class="bg-[#0A8754] hover:bg-[#046307] text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition shrink-0 shadow-md">
-                    Canjear
-                </button>
-            </div>
-            <p id="vip-feedback" class="text-xs mt-2 hidden font-medium"></p>
-        </section>
-
-        <!-- PIE DE PÁGINA, REGLAS Y ACCESO A PANEL AGENCIA -->
-        <footer class="text-center space-y-2.5 pt-1 pb-4">
-            <div class="flex items-center justify-center gap-4 text-xs font-semibold text-slate-300">
-                <a href="https://wa.me/584241698792" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 transition flex items-center gap-1">
-                    <span>📱</span> 0424-1698792
-                </a>
-                <span class="text-slate-600">|</span>
-                <a href="https://instagram.com/sportpitchoficial" target="_blank" rel="noopener noreferrer" class="hover:text-[#FF8C00] transition flex items-center gap-1">
-                    <span>📸</span> @sportpitchoficial
-                </a>
-            </div>
-
-            <p class="text-[11px] text-slate-400 leading-relaxed max-w-sm mx-auto px-2">
-                Válido 1 premio por usuario/teléfono verificado en taquilla con Nombre y Apellido registrado. Lotería de Aragua.
-            </p>
-
-            <!-- Botón de acceso a la Modalidad Agencia -->
-            <div class="pt-2 flex items-center justify-center gap-4">
-                <button onclick="abrirModalPinAgencia()" class="text-xs font-semibold text-slate-400 hover:text-emerald-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
-                    <span>🔐</span> Panel Agencia
-                </button>
-            </div>
-        </footer>
-
-    </main>
-
-    <!-- ========================================================================
-         MODAL DE AUTENTICACIÓN PIN PARA PANEL AGENCIA
-         ======================================================================== -->
-    <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-xs shadow-2xl text-center">
-            <div class="w-36 bg-white rounded-2xl p-2 border-2 border-[#FF8C00]/60 flex items-center justify-center mx-auto mb-3 shadow-lg">
-                <img src="1003159603.jpg" alt="Sport Pitch 1807" class="w-full h-auto max-h-16 object-contain rounded-lg"
-                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                <span class="hidden font-display text-sm font-black text-[#046307]">SPORT PITCH <span class="text-[#FF6B00]">1807</span></span>
-            </div>
-            <h2 class="font-display text-lg font-black text-white">Acceso Agencia</h2>
-            <p class="text-xs text-slate-400 mt-1 mb-4">
-                Ingresa el PIN de administración de <strong class="text-slate-200">Sport Pitch 1807</strong> para ver participantes y estadísticas.
-            </p>
-            <input type="password" id="agency-pin-input" inputmode="numeric" maxlength="8" placeholder="••••"
-                   class="w-full text-center tracking-[0.5em] font-display text-xl font-black bg-slate-950 border border-slate-700 focus:border-[#FF8C00] focus:outline-none rounded-xl py-3 text-white mb-2">
-            <p id="pin-error-msg" class="text-xs text-rose-400 font-medium mb-3 hidden">PIN incorrecto. Intenta de nuevo.</p>
-            <div class="flex gap-2 mt-2">
-                <button onclick="cerrarModalPinAgencia()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
-                    Cancelar
-                </button>
-                <button onclick="verificarPinAgencia()" class="flex-1 py-2.5 rounded-xl btn-whatsapp text-white text-xs font-bold transition">
-                    Entrar
-                </button>
-            </div>
-        </div>
+  <!-- VISTA CLIENTE -->
+  <div id="clientView" class="w-full max-w-md flex flex-col items-center">
+    
+    <!-- Encabezado con Logo -->
+    <div class="flex flex-col items-center text-center mb-4">
+      <div class="w-28 h-28 rounded-full bg-white p-1.5 shadow-xl border-4 border-amber-400 mb-2 flex items-center justify-center overflow-hidden">
+        <img src="1003159603.jpg" alt="Sport Pitch 1807" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/150/046307/FFFFFF?text=SP+1807'">
+      </div>
+      <h1 class="text-2xl font-black tracking-wide text-white drop-shadow">SPORT PITCH 1807</h1>
+      <span class="bg-amber-500 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full uppercase tracking-wider mt-1">
+        El Raspadito de Pichicho
+      </span>
     </div>
 
-    <!-- ========================================================================
-         MODALIDAD 2: PANEL DE CONTROL DE LA AGENCIA (ESTADÍSTICAS Y
+    <!-- Botón Directo WhatsApp Taquilla -->
+    <a href="https://wa.me/584241698792?text=Hola%20Sport%20Pitch%201807,%20quiero%20sellar%20una%20jugada%20en%20taquilla" target="_blank"
+       class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-black text-sm py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 mb-4">
+      <span>📲 SELLAR JUGADA EN TAQUILLA (WHATSAPP)</span>
+    </a>
+
+    <!-- Caja de Registro del Jugador -->
+    <div id="registerBox" class="w-full bg-slate-900/90 gold-border rounded-2xl p-4 mb-4">
+      <label class="block text-xs font-bold text-amber-400 uppercase tracking-wider mb-1.5">
+        1. Escribe tu Nombre y Apellido para activar:
+      </label>
+      <div class="flex gap-2">
+        <input type="text" id="playerNameInput" placeholder="Ej: Carlos Mendoza"
+               class="flex-1 bg-slate-800 border border-emerald-600 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-400">
+        <button type="button" onclick="activarJugador()"
+                class="bg-orange-500 hover:bg-orange-400 active:scale-95 transition text-white font-black text-sm px-4 py-2.5 rounded-xl shadow">
+          JUGAR
+        </button>
+      </div>
+      <p id="nameError" class="text-red-400 text-xs mt-1.5 hidden">Por favor escribe tu nombre y apellido.</p>
+    </div>
+
+    <!-- Barra Jugador Activo -->
+    <div id="activePlayerBanner" class="w-full bg-emerald-950/90 border border-amber-400/60 rounded-xl p-3 mb-4 text-center hidden">
+      <p class="text-sm font-bold text-white">👤 Jugador: <span id="displayPlayerName" class="text-amber-400"></span></p>
+      <p id="statusSubtitle" class="text-xs text-emerald-300 mt-0.5">¡Desliza tu dedo sobre la tarjeta para raspar!</p>
+    </div>
+
+    <!-- Tarjeta Raspable -->
+    <div class="w-full bg-slate-900/95 gold-border rounded-2xl p-4 mb-4">
+      <div class="scratch-container bg-gradient-to-br from-slate-800 to-slate-950 border-2 border-amber-500/50">
+        
+        <!-- Bloqueo antes de poner nombre -->
+        <div id="lockOverlay" class="locked-overlay">
+          <span class="text-3xl mb-1">🔒</span>
+          <p class="text-sm font-bold text-amber-400">Tarjeta Bloqueada</p>
+          <p class="text-xs text-slate-300 mt-1">Ingresa tu nombre y apellido arriba y pulsa <b>JUGAR</b></p>
+        </div>
+
+        <!-- Resultado oculto debajo -->
+        <div id="prizeResult" class="w-full h-full flex flex-col items-center justify-center p-4 text-center">
+          <div class="w-16 h-16 rounded-full bg-white p-1 mb-2 shadow border-2 border-amber-400 overflow-hidden">
+            <img src="1003159603.jpg" alt="Logo" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/100/046307/FFFFFF?text=SP'">
+          </div>
+          <h2 id="prizeTitle" class="text-xl font-black text-amber-400 leading-tight"></h2>
+          <p id="prizeDesc" class="text-xs text-slate-200 mt-1"></p>
+          <span id="prizeCode" class="mt-2 bg-slate-800 border border-amber-400/50 text-amber-300 text-xs font-mono px-3 py-1 rounded-lg hidden"></span>
+        </div>
+
+        <!-- Capa metálica para raspar -->
+        <canvas id="scratchCanvas"></canvas>
+      </div>
+
+      <!-- Botón de Reclamo / Acción post-raspado -->
+      <div id="postScratchAction" class="mt-3 hidden">
+        <a id="claimWhatsappBtn" href="#" target="_blank"
+           class="w-full bg-green-500 hover:bg-green-400 text-slate-950 font-black text-sm py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 text-center">
+          <span>🏆 RECLAMAR MI PREMIO EN TAQUILLA</span>
+        </a>
+      </div>
+
+      <!-- Info de premios y temporizador 24h -->
+      <div class="mt-4 text-center border-t border-slate-800 pt-3">
+        <p class="text-xs font-bold text-amber-400">🎁 PREMIOS DE HOY:</p>
+        <p class="text-xs text-slate-300 mt-0.5">2 Premios de 5.000 Bs y Jugadas Gratis</p>
+        <div class="mt-2.5 bg-slate-950 border border-amber-500/40 rounded-xl py-2 px-3">
+          <p class="text-xs text-slate-400">Próximo raspado gratis en:</p>
+          <p id="countdownTimer" class="text-base font-black text-amber-400 tracking-wider">24:00:00</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Código VIP -->
+    <div class="w-full bg-slate-900/80 border border-emerald-700/60 rounded-2xl p-3.5 mb-4">
+      <p class="text-xs text-center text-emerald-300 font-bold mb-2">🎟️ ¿Jugaste hoy en taquilla? Ingresa tu Código VIP:</p>
+      <div class="flex gap-2">
+        <input type="text" id="vipCodeInput" placeholder="Código VIP"
+               class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs uppercase focus:outline-none focus:border-amber-400">
+        <button type="button" onclick="canjearCodigoVIP()"
+                class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-xl">
+          CANJEAR
+        </button>
+      </div>
+      <p id="vipMessage" class="text-xs text-center mt-1.5 hidden"></p>
+    </div>
+
+    <!-- Botón Acceso Panel Agencia -->
+    <button type="button" onclick="abrirModalPin()"
+            class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2">
+      <span>🔐 Panel Agencia (Estadísticas)</span>
+    </button>
+
+    <p class="text-[11px] text-slate-400 text-center mt-3">
+      @sportpitchoficial • Válido 1 intento diario por usuario.
+    </p>
+  </div>
+
+  <!-- MODAL PIN AGENCIA -->
+  <div id="pinModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 gold-border rounded-2xl p-5 w-full max-w-xs text-center">
+      <div class="w-16 h-16 rounded-full bg-white p-1 mx-auto mb-2 border-2 border-amber-400 overflow-hidden">
+        <img src="1003159603.jpg" alt="Logo" class="w-full h-full object-contain">
+      </div>
+      <h3 class="text-lg font-black text-white">Acceso Agencia</h3>
+      <p class="text-xs text-slate-400 mb-3">Ingresa el PIN de administración</p>
+      <input type="password" id="agencyPinInput" inputmode="numeric" placeholder="••••"
+             class="w-full bg-slate-800 border border-amber-500/50 rounded-xl px-3 py-2.5 text-center text-white text-lg tracking-widest mb-2 focus:outline-none">
+      <p id="pinError" class="text-red-400 text-xs mb-2 hidden">PIN incorrecto</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="cerrarModalPin()" class="flex-1 bg-slate-800 text-slate-300 font-bold text-xs py-2.5 rounded-xl">Cancelar</button>
+        <button type="button" onclick="verificarPin()" class="flex-1 bg-orange-500 text-white font-black text-xs py-2.5 rounded-xl">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA PANEL AGENCIA -->
+  <div id="agencyView" class="w-full max-w-md hidden flex-col">
+    <div class="bg-slate-900 gold-border rounded-2xl p-4 mb-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <img src="1003159603.jpg" alt="Logo" class="w-12 h-12 rounded-full bg-white p-0.5 border border-amber-400 object-contain">
+          <div>
+            <h2 class="text-base font-black text-white">PANEL AGENCIA</h2>
+            <p class="text-xs text-amber-400">Sport Pitch 1807</p>
+          </div>
+        </div>
+        <button type="button" onclick="cerrarPanelAgencia()" class="bg-slate-800 text-xs font-bold px-3 py-1.5 rounded-lg text-slate-300">
+          ← Volver
+        </button>
+      </div>
+
+      <!-- Resumen Estadístico -->
+      <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+        <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+          <p class="text-[11px] text-slate-400">Jugadores</p>
+          <p id="statTotal" class="text-lg font-black text-white">0</p>
+        </div>
+        <div class="bg-slate-950 p-2.5 rounded-xl border border-amber-500/30">
+          <p class="text-[11px] text-amber-400">5.000 Bs</p>
+          <p id="statBigWins" class="text-lg font-black text-amber-400">0</p>
+        </div>
+        <div class="bg-slate-950 p-2.5 rounded-xl border border-emerald-500/30">
+          <p class="text-[11px] text-emerald-400">Jugadas</p>
+          <p id="statFreePlays" class="text-lg font-black text-emerald-400">0</p>
+        </div>
+      </div>
+
+      <!-- Botones Exportar -->
+      <div class="flex gap-2 mb-4">
+        <button type="button" onclick="descargarCSV()" class="flex-1 bg-emerald-600 text-white font-bold text-xs py-2.5 rounded-xl">
+          📥 Descargar Excel
+        </button>
+        <button type="button" onclick="limpiarRegistros()" class="bg-red-950 border border-red-700 text-red-300 font-bold text-xs px-3 py-2.5 rounded-xl">
+          🗑️ Reiniciar
+        </button>
+      </div>
+
+      <!-- Lista de Jugadores -->
+      <h3 class="text-xs font-bold text-slate-400 uppercase mb-2">Historial de Participantes:</h3>
+      <div id="playersList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // ================= CONFIGURACIÓN DE LA AGENCIA =================
+    const CONFIG = {
+      WHATSAPP: "584241698792",
+      PIN_AGENCIA: "1807",
+      PROB_PREMIO_MAYOR: 0.02, // 2% (1 de cada 50)
+      PROB_JUGADA_GRATIS: 0.12, // 12%
+      MAX_GANADORES_DIARIOS: 2,
+      CODIGOS_VIP: ["PICHICHO1807", "SPORTVIP", "GANADOR5000"]
+    };
+
+    let currentPlayer = "";
+    let currentPrize = null;
+    let isRevealed = false;
+    let isDrawing = false;
+    let countdownInterval = null;
+
+    const canvas = document.getElementById("scratchCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Inicializar al cargar
+    window.addEventListener("DOMContentLoaded", () => {
+      verificarEstadoDiario();
+    });
+
+    // 1. Activar jugador tras ingresar nombre
+    function activarJugador() {
+      const input = document.getElementById("playerNameInput");
+      const name = input.value.trim();
+      const errorEl = document.getElementById("nameError");
+
+      if (name.length < 3) {
+        errorEl.classList.remove("hidden");
+        return;
+      }
+      errorEl.classList.add("hidden");
+      currentPlayer = name;
+
+      document.getElementById("registerBox").classList.add("hidden");
+      document.getElementById("activePlayerBanner").classList.remove("hidden");
+      document.getElementById("displayPlayerName").textContent = currentPlayer;
+      document.getElementById("lockOverlay").classList.add("hidden");
+
+      prepararTarjeta();
+    }
+
+    // 2. Calcular premio y dibujar capa raspable
+    function prepararTarjeta() {
+      isRevealed = false;
+      document.getElementById("postScratchAction").classList.add("hidden");
+      canvas.style.opacity = "1";
+      canvas.style.pointerEvents = "auto";
+
+      // Sortear premio
+      const hoy = new Date().toLocaleDateString("es-VE");
+      const historial = JSON.parse(localStorage.getItem("sp1807_logs") || "[]");
+      const ganadoresHoy = historial.filter(r => r.fecha === hoy && r.tipo === "MAYOR").length;
+
+      const rand = Math.random();
+      if (ganadoresHoy < CONFIG.MAX_GANADORES_DIARIOS && rand < CONFIG.PROB_PREMIO_MAYOR) {
+        currentPrize = {
+          tipo: "MAYOR",
+          titulo: "¡GANASTE 5.000 Bs!",
+          desc: "Premio Mayor de Sport Pitch 1807",
+          codigo: "SP-" + Math.floor(1000 + Math.random() * 9000) + "-5K"
+        };
+      } else if (rand < (CONFIG.PROB_PREMIO_MAYOR + CONFIG.PROB_JUGADA_GRATIS)) {
+        currentPrize = {
+          tipo: "GRATIS",
+          titulo: "¡JUGADA GRATIS (500 Bs)!",
+          desc: "Válida para Animalitos o Parley hoy",
+          codigo: "SP-" + Math.floor(1000 + Math.random() * 9000) + "-JG"
+        };
+      } else {
+        currentPrize = {
+          tipo: "NADA",
+          titulo: "¡CASI LO LOGRAS!",
+          desc: "Sigue participando mañana o pide tu dato fijo",
+          codigo: ""
+        };
+      }
+
+      // Pintar resultado debajo
+      document.getElementById("prizeTitle").textContent = currentPrize.titulo;
+      document.getElementById("prizeDesc").textContent = currentPrize.desc;
+      const codeEl = document.getElementById("prizeCode");
+      if (currentPrize.codigo) {
+        codeEl.textContent = "CÓDIGO: " + currentPrize.codigo;
+        codeEl.classList.remove("hidden");
+      } else {
+        codeEl.classList.add("hidden");
+      }
+
+      // Dibujar capa metálica en Canvas
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, "#d4af37");
+      grad.addColorStop(0.5, "#f3e5ab");
+      grad.addColorStop(1, "#aa8222");
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "900 18px Outfit, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("¡RASPA AQUÍ CON TU DEDO!", canvas.width / 2, canvas.height / 2 - 5);
+      ctx.font = "700 12px Outfit, sans-serif";
+      ctx.fillText("SPORT PITCH 1807", canvas.width / 2, canvas.height / 2 + 18);
+    }
+
+    // 3. Eventos táctiles y ratón para raspar
+    function raspar(x, y) {
+      if (isRevealed) return;
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(x, y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      verificarPorcentajeRaspado();
+    }
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    canvas.addEventListener("mousedown", (e) => { isDrawing = true; const p = getPos(e); raspar(p.x, p.y); });
+    canvas.addEventListener("mousemove", (e) => { if (isDrawing) { const p = getPos(e); raspar(p.x, p.y); } });
+    window.addEventListener("mouseup", () => { isDrawing = false; });
+
+    canvas.addEventListener("touchstart", (e) => { e.preventDefault(); isDrawing = true; const p = getPos(e); raspar(p.x, p.y); }, { passive: false });
+    canvas.addEventListener("touchmove", (e) => { e.preventDefault(); if (isDrawing) { const p = getPos(e); raspar(p.x, p.y); } }, { passive: false });
+    canvas.addEventListener("touchend", () => { isDrawing = false; });
+
+    function verificarPorcentajeRaspado() {
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let transparent = 0;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] === 0) transparent++;
+      }
+      const pct = transparent / (pixels.length / 4);
+      if (pct > 0.45 && !isRevealed) {
+        revelarPremio();
+      }
+    }
+
+    // 4. Revelar resultado y guardar bloqueo 24h
+    function revelarPremio() {
+      isRevealed = true;
+      canvas.style.opacity = "0";
+      canvas.style.pointerEvents = "none";
+
+      // Guardar bloqueo de 24 horas
+      const expira = Date.now() + 24 * 60 * 60 * 1000;
+      localStorage.setItem("sp1807_lock", JSON.stringify({
+        expira: expira,
+        jugador: currentPlayer,
+        premio: currentPrize
+      }));
+
+      // Guardar en historial de agencia
+      const historial = JSON.parse(localStorage.getItem("sp1807_logs") || "[]");
+      historial.unshift({
+        nombre: currentPlayer,
+        fecha: new Date().toLocaleDateString("es-VE"),
+        hora: new Date().toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" }),
+        premio: currentPrize.titulo,
+        tipo: currentPrize.tipo,
+        codigo: currentPrize.codigo || "-"
+      });
+      localStorage.setItem("sp1807_logs", JSON.stringify(historial));
+
+      mostrarBotonPostRaspado(currentPrize, currentPlayer);
+      iniciarContador(expira);
+
+      if (currentPrize.tipo !== "NADA" && typeof confetti === "function") {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    function mostrarBotonPostRaspado(premio, jugador) {
+      const box = document.getElementById("postScratchAction");
+      const btn = document.getElementById("claimWhatsappBtn");
+      box.classList.remove("hidden");
+
+      if (premio.tipo !== "NADA") {
+        const msg = encodeURIComponent(`¡Hola Sport Pitch 1807! Soy ${jugador} y gané ${premio.titulo} en El Raspadito de Pichicho. Mi código es: ${premio.codigo}. Aquí envío mi capture.`);
+        btn.href = `https://wa.me/${CONFIG.WHATSAPP}?text=${msg}`;
+        btn.className = "w-full bg-green-500 hover:bg-green-400 text-slate-950 font-black text-sm py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 text-center";
+        btn.innerHTML = "<span>🏆 RECLAMAR MI PREMIO EN TAQUILLA</span>";
+      } else {
+        const msg = encodeURIComponent(`Hola Sport Pitch 1807, soy ${jugador}. Ya raspé hoy y quiero pedir los datos fijos de animalitos y parley.`);
+        btn.href = `https://wa.me/${CONFIG.WHATSAPP}?text=${msg}`;
+        btn.className = "w-full bg-orange-500 hover:bg-orange-400 text-white font-black text-sm py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 text-center";
+        btn.innerHTML = "<span>🔥 PEDIR DATOS DE ANIMALITOS Y PARLEY</span>";
+      }
+    }
+
+    // 5. Verificar si ya jugó en las últimas 24h
+    function
